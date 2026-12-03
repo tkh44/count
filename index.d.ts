@@ -5,7 +5,7 @@ export type SymbolCase = 'lower' | 'upper';
 export interface ShortenOptions {
 	/** Maximum digits after the decimal point (0–20). Default `0`. */
 	decimals?: number;
-	/** Minimum digits after the decimal point (0–20, must be `<= decimals`). Default `0` (trailing zeros dropped). */
+	/** Minimum digits after the decimal point (0–20). If greater than `decimals`, `minDecimals` wins (`effectiveDecimals = Math.max(decimals, minDecimals)`). Default `0` (trailing zeros dropped). */
 	minDecimals?: number;
 	/** How to handle digits past `decimals`. Default `'trunc'` (toward zero). */
 	rounding?: Rounding;

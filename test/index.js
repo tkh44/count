@@ -47,8 +47,12 @@ test('shorten() :: decimals is a maximum, trailing zeros dropped by default', ()
 	is(999.999, { decimals: 2 }, '999.99');
 });
 
-test('shorten() :: minDecimals preserves trailing zeros', () => {
+test('shorten() :: minDecimals preserves trailing zeros and raises effective decimals', () => {
+	is(1000, { minDecimals: 1 }, '1.0k');
 	is(1000, { decimals: 1, minDecimals: 1 }, '1.0k');
+	is(1000, { minDecimals: 1, decimals: 0 }, '1.0k');
+	is(1200, { minDecimals: 2, decimals: 3 }, '1.20k');
+	is(1234, { minDecimals: 2, decimals: 3 }, '1.234k');
 	is(999950, { decimals: 1, minDecimals: 1, rounding: 'nearest' }, '1.0m');
 	is(12e9, { decimals: 2, minDecimals: 2 }, '12.00b');
 	is(12.4e9, { decimals: 2, minDecimals: 2 }, '12.40b');
@@ -73,7 +77,10 @@ test('shorten() :: rounding modes', () => {
 	is(-0.4, undefined, '0');
 });
 
-test('shorten() :: rounding up promotes to the next unit', () => {
+test('shorten() :: rounding up promotes to the next unit (trunc never overstates)', () => {
+	is(999950, undefined, '999k');
+	is(999950, { rounding: 'nearest' }, '1m');
+	is(999950, { decimals: 1, rounding: 'nearest' }, '1m');
 	is(999999, { rounding: 'nearest' }, '1m');
 	is(999999, { rounding: 'ceil' }, '1m');
 	is(999999, undefined, '999k');
@@ -108,8 +115,6 @@ test('shorten() :: rejects invalid options', () => {
 	assert.throws(() => shorten(1, { decimals: -1 }), RangeError);
 	assert.throws(() => shorten(1, { minDecimals: 1.5 }), RangeError);
 	assert.throws(() => shorten(1, { minDecimals: -1 }), RangeError);
-	assert.throws(() => shorten(1, { minDecimals: 1 }), RangeError); // exceeds default decimals: 0
-	assert.throws(() => shorten(1, { decimals: 1, minDecimals: 2 }), RangeError);
 	assert.throws(() => shorten(1, { rounding: 'up' }), RangeError);
 	assert.throws(() => shorten(1, { maxUnit: 'G' }), RangeError);
 	assert.throws(() => shorten(1, { maxUnit: 123 }), RangeError);
@@ -129,6 +134,8 @@ test('createShorten() :: defaults apply and per-call overrides win', () => {
 	assert.is(fmt(TOKENS, { maxUnit: 'M' }), '12669.47M');
 	assert.is(fmt(TOKENS, { maxUnit: 'M', useGrouping: true, symbolCase: 'lower' }), '12,669.47m');
 	assert.is(fmt(TOKENS), '12.66B');
+	assert.is(createShorten({ decimals: 0 })(1000, { minDecimals: 1 }), '1.0k');
+	assert.is(createShorten({ minDecimals: 1 })(1000, { decimals: 0 }), '1.0k');
 });
 
 test('parse()', () => {

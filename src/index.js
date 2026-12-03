@@ -48,9 +48,6 @@ function resolve(base, opts) {
 	if (m !== (m | 0) || m < 0 || m > 20) {
 		throw new RangeError('minDecimals must be an integer from 0 to 20, got ' + m);
 	}
-	if (m > d) {
-		throw new RangeError('minDecimals (' + m + ') cannot exceed decimals (' + d + ')');
-	}
 	if (!MODES[out.rounding]) {
 		throw new RangeError('rounding must be "trunc", "floor", "ceil", or "nearest", got ' + out.rounding);
 	}
@@ -90,7 +87,7 @@ function scale(value, idx, d, mode) {
 
 function run(value, o) {
 	if (!isFinite(value)) return String(value);
-	var d = o.decimals, abs = Math.abs(value), idx = 0, q;
+	var d = o.minDecimals > o.decimals ? o.minDecimals : o.decimals, abs = Math.abs(value), idx = 0, q;
 	while (idx < o.max && abs >= Math.pow(1000, idx + 1)) idx++;
 	q = scale(value, idx, d, o.rounding);
 	// Rounding up can reach the next unit: 999,999 -> "1m", not "1,000k".

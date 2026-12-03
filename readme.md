@@ -26,7 +26,7 @@ shorten(12_669_477_740, { maxUnit: 'M' });                  //=> '12,669m'
 shorten(12_669_477_740, { rounding: 'nearest' });           //=> '13b'
 shorten(74_853);                                            //=> '74k'
 shorten(999);                                               //=> '999'
-shorten(1_000, { decimals: 1, minDecimals: 1 });            //=> '1.0k'
+shorten(1_000, { minDecimals: 1 });                         //=> '1.0k'
 shorten(1.5e9, { maxUnit: 'M', useGrouping: false });       //=> '1500m'
 shorten(12_669_477_740, { symbolCase: 'upper' });           //=> '12B'
 
@@ -66,8 +66,8 @@ import { shorten } from './utils/count';
 - **Units** are `k` (10³), `m` (10⁶), `b` (10⁹), and `t` (10¹²): short-scale counts, not bytes. Suffixes are lowercase by default to match the common JS formatting convention (`d3-format`, `numeral`, and `numbro` all emit `1.2k`). Pass `symbolCase: 'upper'` to get `Intl.NumberFormat`-style `1.2K`/`1.2M`/`1.2B`.
 - **The largest unit wins** unless `maxUnit` caps it. Values below 1,000 get no suffix. Values beyond the cap are grouped by default: `1.5e15` → `'1,500t'` (pass `useGrouping: false` for `'1500t'`).
 - **No decimals by default.** `decimals` sets the maximum; trailing zeros are dropped (`12.4b`, not `12.40b`) unless `minDecimals` is set.
-- **Truncation by default.** Extra digits are dropped toward zero, so the output never overstates the value. Use `rounding` to change this.
-- **Rounding up promotes the unit** instead of choosing the unit before rounding: `999,950` with `{ decimals: 1, rounding: 'nearest' }` → `'1m'` (or `'1.0m'` with `minDecimals: 1`), not `'1000k'`. A `maxUnit` cap still wins: `'1,000m'`.
+- **Truncation by default.** Extra digits are dropped toward zero, so the output never overstates the value (`shorten(999_950)` → `'999k'`). Use `rounding` to change this.
+- **Unit promotion requires rounding up (`rounding: 'nearest'` or `'ceil'`).** Default `'trunc'` never overstates (`999_950` → `'999k'`). When rounding carries to `1000`, the unit promotes instead of choosing the unit before rounding: `shorten(999_950, { rounding: 'nearest' })` → `'1m'` (and `{ decimals: 1, minDecimals: 1, rounding: 'nearest' }` → `'1.0m'`), not `'1000k'`. A `maxUnit` cap still wins: `'1,000m'`.
 - Integer inputs are scaled with exact decimal math: `shorten(1150, { decimals: 2 })` → `'1.15k'`.
 
 ## API
@@ -86,7 +86,7 @@ Maximum digits after the decimal point, from `0` to `20`.
 Type: `Number`<br>
 Default: `0`
 
-Minimum digits after the decimal point, from `0` to `20` (must be `<= decimals`). Set equal to `decimals` for fixed-width decimals: `shorten(1000, { decimals: 1, minDecimals: 1 })` → `'1.0k'`.
+Minimum digits after the decimal point, from `0` to `20`. If `minDecimals` exceeds `decimals`, `minDecimals` wins (`effectiveDecimals = Math.max(decimals, minDecimals)`), so `shorten(1000, { minDecimals: 1 })` → `'1.0k'` without needing to also pass `decimals`.
 
 #### options.rounding
 Type: `'trunc' | 'floor' | 'ceil' | 'nearest'`<br>
