@@ -1,10 +1,10 @@
 # count
 
-> A tiny utility to shorten big numbers and parse them back: `12,669,477,740` → `12B`.
+> A tiny utility to shorten big numbers and parse them back: `12,669,477,740` → `12b`.
 
 ---
 
-***NOTICE:** This follows the API style of [@tkh44/bytes](https://github.com/tkh44/bytes) and [@lukeed/ms](https://github.com/lukeed/ms), but for plain counts (K, M, B, T) instead of bytes or time.*
+***NOTICE:** This follows the API style of [@tkh44/bytes](https://github.com/tkh44/bytes) and [@lukeed/ms](https://github.com/lukeed/ms), but for plain counts (k, m, b, t) instead of bytes or time.*
 
 ---
 
@@ -20,21 +20,24 @@ $ npm install --save @tkh44/count
 import { shorten, createShorten, parse, count } from '@tkh44/count';
 
 // number => string
-shorten(12_669_477_740);                          //=> '12B'
-shorten(12_669_477_740, { decimals: 2 });         //=> '12.66B'
-shorten(12_669_477_740, { maxUnit: 'M' });        //=> '12,669M'
-shorten(12_669_477_740, { rounding: 'nearest' }); //=> '13B'
-shorten(74_853);                                  //=> '74K'
-shorten(999);                                     //=> '999'
+shorten(12_669_477_740);                                    //=> '12b'
+shorten(12_669_477_740, { decimals: 2 });                   //=> '12.66b'
+shorten(12_669_477_740, { maxUnit: 'M' });                  //=> '12,669m'
+shorten(12_669_477_740, { rounding: 'nearest' });           //=> '13b'
+shorten(74_853);                                            //=> '74k'
+shorten(999);                                               //=> '999'
+shorten(1_000, { decimals: 1, minDecimals: 1 });            //=> '1.0k'
+shorten(1.5e9, { maxUnit: 'M', useGrouping: false });       //=> '1500m'
+shorten(12_669_477_740, { symbolCase: 'upper' });           //=> '12B'
 
 // string => number
-parse('12B');        //=> 12000000000
-parse('1.5k');       //=> 1500
-parse('12,669M');    //=> 12669000000
+parse('12b');        //=> 12000000000
+parse('1.5K');       //=> 1500
+parse('12,669m');    //=> 12669000000
 parse('3 million');  //=> 3000000
 
 // tagged template literal
-count`12B`;          //=> 12000000000
+count`12b`;          //=> 12000000000
 count`${1.5}M`;      //=> 1500000
 ```
 
@@ -55,17 +58,17 @@ export const shortenTable = createShorten({ decimals: 1, maxUnit: 'M' });
 import { shorten } from './utils/count';
 
 `${shorten(credits)} cr · ${shorten(tokens)} tok · ${shorten(requests)} req`;
-//=> '31.45K cr · 1.19B tok · 6.76K req'
+//=> '31.45k cr · 1.19b tok · 6.76k req'
 ```
 
 ## Rules
 
-- **Units** are `K` (10³), `M` (10⁶), `B` (10⁹), and `T` (10¹²): short-scale counts, not bytes.
-- **The largest unit wins** unless `maxUnit` caps it. Values below 1,000 get no suffix. Values beyond the cap are grouped: `1.5e15` → `'1,500T'`.
-- **No decimals by default.** `decimals` sets the maximum; trailing zeros are dropped (`12.4B`, not `12.40B`).
+- **Units** are `k` (10³), `m` (10⁶), `b` (10⁹), and `t` (10¹²): short-scale counts, not bytes. Suffixes are lowercase by default to match the common JS formatting convention (`d3-format`, `numeral`, and `numbro` all emit `1.2k`). Pass `symbolCase: 'upper'` to get `Intl.NumberFormat`-style `1.2K`/`1.2M`/`1.2B`.
+- **The largest unit wins** unless `maxUnit` caps it. Values below 1,000 get no suffix. Values beyond the cap are grouped by default: `1.5e15` → `'1,500t'` (pass `useGrouping: false` for `'1500t'`).
+- **No decimals by default.** `decimals` sets the maximum; trailing zeros are dropped (`12.4b`, not `12.40b`) unless `minDecimals` is set.
 - **Truncation by default.** Extra digits are dropped toward zero, so the output never overstates the value. Use `rounding` to change this.
-- **Rounding up can promote the unit:** `999,999` with `rounding: 'nearest'` → `'1M'`, not `'1,000K'`. A `maxUnit` cap still wins: `'1,000M'`.
-- Integer inputs are scaled with exact decimal math: `shorten(1150, { decimals: 2 })` → `'1.15K'`.
+- **Rounding up promotes the unit** instead of choosing the unit before rounding: `999,950` with `{ decimals: 1, rounding: 'nearest' }` → `'1m'` (or `'1.0m'` with `minDecimals: 1`), not `'1000k'`. A `maxUnit` cap still wins: `'1,000m'`.
+- Integer inputs are scaled with exact decimal math: `shorten(1150, { decimals: 2 })` → `'1.15k'`.
 
 ## API
 
@@ -79,6 +82,11 @@ Type: `Number`<br>
 Default: `0`
 
 Maximum digits after the decimal point, from `0` to `20`.
+#### options.minDecimals
+Type: `Number`<br>
+Default: `0`
+
+Minimum digits after the decimal point, from `0` to `20` (must be `<= decimals`). Set equal to `decimals` for fixed-width decimals: `shorten(1000, { decimals: 1, minDecimals: 1 })` → `'1.0k'`.
 
 #### options.rounding
 Type: `'trunc' | 'floor' | 'ceil' | 'nearest'`<br>
@@ -86,24 +94,36 @@ Default: `'trunc'`
 
 How to handle digits past `decimals`:
 
-| Mode | `12.669B` | `-12.669B` |
+| Mode | `12.669b` | `-12.669b` |
 |---|---:|---:|
-| `trunc`: toward zero | `12B` | `-12B` |
-| `floor`: toward −∞ | `12B` | `-13B` |
-| `ceil`: toward +∞ | `13B` | `-12B` |
-| `nearest`: ties away from zero | `13B` | `-13B` |
+| `trunc`: toward zero | `12b` | `-12b` |
+| `floor`: toward −∞ | `12b` | `-13b` |
+| `ceil`: toward +∞ | `13b` | `-12b` |
+| `nearest`: ties away from zero | `13b` | `-13b` |
 
 #### options.maxUnit
-Type: `'K' | 'M' | 'B' | 'T'`<br>
+Type: `'k' | 'm' | 'b' | 't' | 'K' | 'M' | 'B' | 'T'`<br>
 Default: `'T'`
 
-Largest suffix allowed. Smaller values still use smaller units: `shorten(74853, { maxUnit: 'M' })` → `'74K'`.
+Largest suffix allowed (case-insensitive). Smaller values still use smaller units: `shorten(74853, { maxUnit: 'M' })` → `'74k'`.
 
 #### options.locale
 Type: `String`<br>
 Default: `'en-US'`
 
-Locale for digit grouping and the decimal separator. Suffixes stay `K`/`M`/`B`/`T`.
+Locale for digit grouping and the decimal separator. Suffixes stay `k`/`m`/`b`/`t` (or `K`/`M`/`B`/`T` with `symbolCase: 'upper'`).
+
+#### options.symbolCase
+Type: `'lower' | 'upper'`<br>
+Default: `'lower'`
+
+Case of the output suffix. Suffixes are lowercase by default to match the common JS formatting convention (`d3-format`, `numeral`, and `numbro` all emit `1.2k`). Pass `symbolCase: 'upper'` to get `Intl.NumberFormat`-style `1.2K`/`1.2M`/`1.2B`.
+
+#### options.useGrouping
+Type: `Boolean`<br>
+Default: `true`
+
+Whether to include locale grouping separators (e.g. `'1,500m'` vs `'1500m'`).
 
 Invalid options throw a `RangeError`.
 
@@ -123,9 +143,15 @@ Returns: `Number` | `undefined`
 Tagged template literal for `parse()`:
 
 ```js
-count`10K`       // => 10000
+count`10k`       // => 10000
 count`${2.5}B`   // => 2500000000
 ```
+
+## Migrating from v1 to v2
+
+- **Default suffix case changed from uppercase (`K`/`M`/`B`/`T`) to lowercase (`k`/`m`/`b`/`t`).** Suffixes are lowercase by default to match the common JS formatting convention (`d3-format`, `numeral`, and `numbro` all emit `1.2k`). Pass `symbolCase: 'upper'` (or `createShorten({ symbolCase: 'upper' })`) to get `Intl.NumberFormat`-style `1.2K`/`1.2M`/`1.2B` and preserve v1 output identically.
+- `parse()` and `count` remain case-insensitive.
+- New options: `minDecimals`, `symbolCase`, and `useGrouping`; `maxUnit` now accepts both lowercase and uppercase unit letters.
 
 ## License
 
